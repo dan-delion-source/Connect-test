@@ -41,7 +41,7 @@ export const NotificationDropdown = ({ isOpen, onClose }: NotificationDropdownPr
                 const { getNotifications } = await import("@/lib/actions/notification-actions");
                 const result = await getNotifications();
                 if (result.success) {
-                    setNotifications(result.data || []);
+                    setNotifications(result.notifications || []);
                 }
                 setIsLoading(false);
             };
@@ -98,8 +98,8 @@ export const NotificationDropdown = ({ isOpen, onClose }: NotificationDropdownPr
                                         )}
                                         <div className="flex items-start space-x-3">
                                             <div className="relative shrink-0 w-10 h-10 rounded-full overflow-hidden bg-secondary border border-white/10">
-                                                {notif.image ? (
-                                                    <Image src={notif.image} alt="" fill className="object-cover" />
+                                                {notif.actor?.image ? (
+                                                    <Image src={notif.actor.image} alt="" fill className="object-cover" />
                                                 ) : (
                                                     <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary">
                                                         <Info className="w-5 h-5" />
@@ -108,13 +108,18 @@ export const NotificationDropdown = ({ isOpen, onClose }: NotificationDropdownPr
                                             </div>
                                             <div className="flex-1 space-y-1">
                                                 <div className="flex items-center justify-between">
-                                                    <p className="text-xs font-bold text-foreground">{notif.title}</p>
+                                                    <p className="text-xs font-bold text-foreground">
+                                                        {notif.actor?.name || "System"}
+                                                    </p>
                                                     <span className="text-[10px] text-muted-foreground">
-                                                        {formatDistanceToNow(new Date(notif.created_at || notif.createdAt))} ago
+                                                        {formatDistanceToNow(new Date(notif.created_at))} ago
                                                     </span>
                                                 </div>
                                                 <p className="text-xs text-muted-foreground leading-relaxed">
-                                                    {notif.message}
+                                                    {notif.type === 'like' && "liked your transmission"}
+                                                    {notif.type === 'comment' && "replied to your node"}
+                                                    {notif.type === 'follow' && "synchronized with your stream"}
+                                                    {notif.type === 'chat' && "sent you a direct uplink"}
                                                 </p>
                                             </div>
                                         </div>

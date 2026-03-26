@@ -12,7 +12,7 @@ import { SearchInput } from "@/components/explore/SearchInput";
 import { useChatStore } from "@/lib/store";
 
 import { NotificationDropdown } from "@/components/shared/NotificationDropdown";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Magnetic from "@/components/shared/Magnetic";
 import { DecryptedText } from "@/components/shared/DecryptedText";
 import { CyberPulse } from "@/components/shared/CyberPulse";
@@ -137,13 +137,11 @@ export const Navbar = () => {
                                     <Magnetic>
                                         <button
                                             onClick={() => setShowNotifications(!showNotifications)}
-                                            className={`p-2 rounded-full transition-all ${showNotifications ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-primary hover:bg-primary/5"}`}
+                                            className={`p-2 rounded-full transition-all relative ${showNotifications ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-primary hover:bg-primary/5"}`}
                                             title="Notifications"
                                         >
                                             <Bell className="w-5 h-5" />
-                                            {unreadCount > 0 && (
-                                                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-background" />
-                                            )}
+                                            <NotificationBadge />
                                         </button>
                                     </Magnetic>
                                     <NotificationDropdown isOpen={showNotifications} onClose={() => setShowNotifications(false)} />
@@ -171,5 +169,30 @@ export const Navbar = () => {
                 </div>
             </div>
         </nav>
+    );
+};
+
+const NotificationBadge = () => {
+    const [unreadNotifications, setUnreadNotifications] = useState(0);
+
+    useEffect(() => {
+        const fetchCount = async () => {
+            const { getUnreadNotificationCount } = await import("@/lib/actions/notification-actions");
+            const count = await getUnreadNotificationCount();
+            setUnreadNotifications(count);
+        };
+        fetchCount();
+
+        // Optional: Set up interval or use socket to update
+        const interval = setInterval(fetchCount, 30000); // Check every 30s as fallback
+        return () => clearInterval(interval);
+    }, []);
+
+    if (unreadNotifications === 0) return null;
+
+    return (
+        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-red-500 text-white text-[10px] font-black rounded-full border-2 border-background flex items-center justify-center px-1">
+            {unreadNotifications > 9 ? "9+" : unreadNotifications}
+        </span>
     );
 };

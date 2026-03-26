@@ -38,6 +38,15 @@ export async function toggleFollow(followingId: string) {
                     following_id: followingId
                 });
             if (insertError) throw insertError;
+
+            // Trigger notification
+            const { createNotification } = await import("./notification-actions");
+            await createNotification({
+                userId: followingId,
+                type: 'follow',
+                actorId: followerId,
+                targetId: followerId // Target for follow is the follower themselves
+            });
         }
 
         revalidatePath(`/profile/${followingId}`);

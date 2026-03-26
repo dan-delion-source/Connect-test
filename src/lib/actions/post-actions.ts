@@ -67,15 +67,29 @@ export async function reactToPost(postId: string, reactionType: string = "like")
 
     try {
         // Upsert reaction
+        const { data: post } = await supabase.from("posts").select("author_id").eq("id", postId).single();
+
         const { error } = await supabase
             .from("likes")
             .upsert({
                 user_id: userId,
                 post_id: postId,
-                reaction_type: reactionType // Assuming reaction_type column exists or fallback to like
+                reaction_type: reactionType
             }, { onConflict: "user_id,post_id" });
 
         if (error) throw error;
+
+        // Trigger notification if not own post
+        if (post && post.author_id !== userId) {
+            const { createNotification } = await import("./notification-actions");
+            await createNotification({
+                userId: post.author_id,
+                type: 'like',
+                actorId: userId,
+                targetId: postId
+            });
+        }
+
         revalidatePath("/feed");
         return { success: true };
     } catch (error) {
@@ -331,6 +345,8 @@ export async function createComment(postId: string, content: string, parentId?: 
     if (!session?.user?.id) throw new Error("Unauthorized");
 
     try {
+        const { data: post } = await supabase.from("posts").select("author_id").eq("id", postId).single();
+
         const { error } = await supabase
             .from("comments")
             .insert({
@@ -340,6 +356,18 @@ export async function createComment(postId: string, content: string, parentId?: 
                 parent_id: parentId || null
             });
         if (error) throw error;
+
+        // Trigger notification if not own post
+        if (post && post.author_id !== session.user.id) {
+            const { createNotification } = await import("./notification-actions");
+            await createNotification({
+                userId: post.author_id,
+                type: 'comment',
+                actorId: session.user.id,
+                targetId: postId
+            });
+        }
+
         revalidatePath("/feed");
         return { success: true };
     } catch (error) {

@@ -21,6 +21,7 @@ interface PostCardProps {
         id: string;
         content: string;
         image?: string | null;
+        mediaUrls?: string[] | null;
         createdAt: string;
         authorId: string;
         author: {
@@ -45,7 +46,8 @@ export const PostCard = ({ post, isFollowingAuthorInitial = false, className = "
     const { data: session } = useSession();
     const setExpandedPostId = useUIStore((state) => state.setExpandedPostId);
     const onlineUsers = useUIStore((state) => state.onlineUsers);
-    const { id, content, image, createdAt, author, authorId } = post || {};
+    const { id, content, image, mediaUrls, createdAt, author, authorId } = post || {};
+    const displayImage = image || (mediaUrls && mediaUrls.length > 0 ? mediaUrls[0] : null);
     const isOnline = onlineUsers.includes(authorId);
 
     const authorName = (author?.email?.toLowerCase() === "maddy@connect.social" || author?.name === "Nexus Explorer" || !author?.name) ? "Maddy" : (author?.email?.toLowerCase().includes("jeevansaji2107")) ? "JEEVAN SAJI" : author.name;
@@ -291,9 +293,9 @@ export const PostCard = ({ post, isFollowingAuthorInitial = false, className = "
                 </div>
 
                 {/* Media */}
-                {image && (
+                {displayImage && (
                     <div className="relative aspect-video rounded-2xl overflow-hidden border border-border bg-secondary">
-                        <Image src={image} alt="Post image" fill className="object-cover" />
+                        <Image src={displayImage} alt="Post image" fill className="object-cover" />
                     </div>
                 )}
 
